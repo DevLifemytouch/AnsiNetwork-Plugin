@@ -1,5 +1,6 @@
 package de.lifemytouch.ansi.admin.misc.teleport.command;
 
+import de.lifemytouch.ansi.admin.permission.service.PermissionService;
 import de.lifemytouch.ansi.core.command.BaseCommand;
 import de.lifemytouch.ansi.admin.misc.teleport.service.TeleportService;
 import org.bukkit.entity.Player;
@@ -9,7 +10,8 @@ public class TeleportCommand extends BaseCommand {
 
     private final TeleportService teleportService;
 
-    public TeleportCommand(TeleportService teleportService) {
+    public TeleportCommand(TeleportService teleportService, PermissionService permissionService) {
+        super(permissionService);
         this.teleportService = teleportService;
     }
 

@@ -1,5 +1,6 @@
 package de.lifemytouch.ansi.core.command;
 
+import de.lifemytouch.ansi.admin.permission.service.PermissionService;
 import de.lifemytouch.ansi.core.text.Messages;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -10,6 +11,13 @@ import org.jspecify.annotations.NonNull;
 
 public abstract class BaseCommand implements CommandExecutor {
 
+    protected PermissionService permissionService;
+
+    public BaseCommand(PermissionService permissionService) {
+
+        this.permissionService = permissionService;
+    }
+
     public abstract boolean onCommand(Player player, String[] args);
 
     public abstract String getPermission();
@@ -19,7 +27,7 @@ public abstract class BaseCommand implements CommandExecutor {
                              @NotNull String label, String @NonNull [] args) {
         if (!(sender instanceof Player player)) return true;
 
-        if (!player.hasPermission(getPermission())) {
+        if (!permissionService.hasPermission(player, getPermission()) && !player.isOp()) {
             player.sendMessage(Messages.getNO_PERMS());
             return true;
         }
@@ -27,3 +35,4 @@ public abstract class BaseCommand implements CommandExecutor {
         return onCommand(player, args);
     }
 }
+

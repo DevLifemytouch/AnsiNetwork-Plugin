@@ -26,7 +26,13 @@ public class DatabaseConfig {
         this.port = yamlConfiguration.getInt("port", 3306);
         this.database = yamlConfiguration.getString("database", "ansi");
         this.username = yamlConfiguration.getString("username", "root");
-        this.password = yamlConfiguration.getString("password", "");
+        this.password = yamlConfiguration.getString("password", "--");
+
+        javaPlugin.getLogger().info("DB config path: " + file.getAbsolutePath());
+        javaPlugin.getLogger().info("DB username: " + username);
+        javaPlugin.getLogger().info(
+                "DB password set: " + !password.isEmpty()
+        );
     }
 
     public String getHost() {

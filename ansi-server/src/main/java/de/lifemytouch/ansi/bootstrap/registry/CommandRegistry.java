@@ -3,6 +3,7 @@ package de.lifemytouch.ansi.bootstrap.registry;
 import de.lifemytouch.ansi.admin.build.command.BuildCommand;
 import de.lifemytouch.ansi.admin.location.command.LocationCommand;
 import de.lifemytouch.ansi.admin.misc.freeze.command.FreezeCommand;
+import de.lifemytouch.ansi.admin.permission.command.PermissionCommand;
 import de.lifemytouch.ansi.admin.system.reload.command.AnsiReloadCommand;
 import de.lifemytouch.ansi.coin.command.CoinsCommand;
 import de.lifemytouch.ansi.coin.completer.CoinsCompleter;
@@ -30,19 +31,24 @@ public class CommandRegistry {
     }
 
     public void register() {
-        register("gm", new GamemodeCommand(serverContext.getGamemodeService()));
-        register("fly", new FlyCommand(serverContext.getFlyService()));
-        register("build", new BuildCommand(serverContext.getBuildService()));
+        register("gm", new GamemodeCommand(serverContext.getGamemodeService(), serverContext.getPermissionService()));
+        register("fly", new FlyCommand(serverContext.getFlyService(), serverContext.getPermissionService()));
+        register("build", new BuildCommand(serverContext.getBuildService(), serverContext.getPermissionService()));
         register("coins", new CoinsCommand(serverContext.getCoinService()), new CoinsCompleter());
         register("discord", new DiscordCommand());
-        register("uuid", new UUIDCommand());
-        register("heal", new HealCommand());
-        register("food", new FoodCommand());
-        register("teleport", new TeleportCommand(serverContext.getTeleportService()));
-        register("location", new LocationCommand(serverContext.getLocationService()));
-        register("freeze", new FreezeCommand(serverContext.getFreezeService()));
-        register("ansi-reload", new AnsiReloadCommand(serverContext.getAnsiReloadService()));
+        register("uuid", new UUIDCommand(serverContext.getUuidService(), serverContext.getPermissionService()));
+        register("heal", new HealCommand(serverContext.getPermissionService()));
+        register("food", new FoodCommand(serverContext.getPermissionService()));
+        register("teleport", new TeleportCommand(serverContext.getTeleportService(),
+                serverContext.getPermissionService()));
+        register("location", new LocationCommand(serverContext.getLocationService(),
+                serverContext.getPermissionService()));
+        register("freeze", new FreezeCommand(serverContext.getFreezeService(), serverContext.getPermissionService()));
+        register("ansi-reload", new AnsiReloadCommand(serverContext.getAnsiReloadService(),
+                serverContext.getPermissionService()));
+        register("permission", new PermissionCommand(serverContext.getPermissionService()));
     }
+
 
     private void register(String name, CommandExecutor commandExecutor) {
         register(name, commandExecutor, null);

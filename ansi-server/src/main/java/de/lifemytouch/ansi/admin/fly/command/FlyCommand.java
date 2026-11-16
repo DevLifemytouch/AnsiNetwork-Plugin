@@ -1,5 +1,6 @@
 package de.lifemytouch.ansi.admin.fly.command;
 
+import de.lifemytouch.ansi.admin.permission.service.PermissionService;
 import de.lifemytouch.ansi.core.command.BaseCommand;
 import de.lifemytouch.ansi.admin.fly.service.FlyService;
 import org.bukkit.entity.Player;
@@ -9,7 +10,8 @@ public class FlyCommand extends BaseCommand {
 
     private final FlyService flyService;
 
-    public FlyCommand(FlyService flyService) {
+    public FlyCommand(FlyService flyService, PermissionService permissionService) {
+        super(permissionService);
         this.flyService = flyService;
     }
 

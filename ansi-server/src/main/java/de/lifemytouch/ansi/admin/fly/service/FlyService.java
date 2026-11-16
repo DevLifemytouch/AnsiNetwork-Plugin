@@ -2,7 +2,6 @@ package de.lifemytouch.ansi.admin.fly.service;
 
 import de.lifemytouch.ansi.core.text.Messages;
 import org.bukkit.entity.Player;
-
 import java.util.ArrayList;
 import java.util.List;
 

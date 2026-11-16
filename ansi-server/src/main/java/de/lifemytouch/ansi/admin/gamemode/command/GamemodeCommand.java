@@ -1,13 +1,9 @@
 package de.lifemytouch.ansi.admin.gamemode.command;
 
 import de.lifemytouch.ansi.admin.gamemode.service.GamemodeService;
+import de.lifemytouch.ansi.admin.permission.service.PermissionService;
 import de.lifemytouch.ansi.core.command.BaseCommand;
 import de.lifemytouch.ansi.core.text.Messages;
-import org.bukkit.Bukkit;
-import org.bukkit.GameMode;
-import org.bukkit.command.Command;
-import org.bukkit.command.CommandExecutor;
-import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.NonNull;
 
@@ -15,7 +11,8 @@ public class GamemodeCommand extends BaseCommand {
 
     private final GamemodeService gamemodeService;
 
-    public GamemodeCommand(GamemodeService gamemodeService) {
+    public GamemodeCommand(GamemodeService gamemodeService, PermissionService permissionService) {
+        super(permissionService);
         this.gamemodeService = gamemodeService;
     }
 

@@ -13,17 +13,27 @@ public class DatabaseService implements AutoCloseable {
     private final JavaPlugin javaPlugin;
     private final HikariDataSource dataSource;
 
+
+
     public DatabaseService(JavaPlugin javaPlugin, DatabaseConfig databaseConfig) {
         this.javaPlugin = javaPlugin;
 
+        try {
+            Class.forName("org.mariadb.jdbc.Driver");
+        } catch (ClassNotFoundException e) {
+            throw new RuntimeException("MariaDB JDBC-Treiber fehlt im Plugin-JAR!", e);
+        }
+
         HikariConfig hikariConfig = new HikariConfig();
 
-        hikariConfig.setJdbcUrl("jdbc:mariadb://"
-                + databaseConfig.getHost()
-                + ":"
-                + databaseConfig.getPort()
-                + "/"
-                + databaseConfig.getDatabase()
+        hikariConfig.setJdbcUrl(
+                "jdbc:mariadb://"
+                        + databaseConfig.getHost()
+                        + ":"
+                        + databaseConfig.getPort()
+                        + "/"
+                        + databaseConfig.getDatabase()
+                        + "?allowPublicKeyRetrieval=true"
         );
 
         hikariConfig.setUsername(databaseConfig.getUsername());

@@ -9,7 +9,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.UUID;
 
-public class CoinRepository extends ICoinRepository {
+public class CoinRepository implements ICoinRepository {
 
     private final JavaPlugin javaPlugin;
     private final DatabaseService databaseService;

@@ -1,11 +1,16 @@
 package de.lifemytouch.ansi.admin.misc.heal;
 
+import de.lifemytouch.ansi.admin.permission.service.PermissionService;
 import de.lifemytouch.ansi.core.command.BaseCommand;
 import de.lifemytouch.ansi.core.text.Messages;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
 public class HealCommand extends BaseCommand {
+
+    public HealCommand(PermissionService permissionService) {
+        super(permissionService);
+    }
 
     @Override
     public String getPermission() {

@@ -75,3 +75,12 @@ commands:
   location:
     aliases: [loc]
     description: Verwaltet Locations auf dem Server
+  freeze:
+    aliases: []
+    description: Friert einen Spieler ein
+  ansi-reload:
+    aliases: [ansi-rl]
+    description: Läd die internen Konfigurationen neu
+  permission:
+    aliases: [p, perm]
+    description: Permission

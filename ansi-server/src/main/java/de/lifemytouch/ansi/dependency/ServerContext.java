@@ -1,12 +1,15 @@
 package de.lifemytouch.ansi.dependency;
 
-import de.lifemytouch.ansi.Ansi;
 import de.lifemytouch.ansi.admin.build.service.BuildService;
 import de.lifemytouch.ansi.admin.gamemode.service.GamemodeService;
 import de.lifemytouch.ansi.admin.location.repository.ILocationRepository;
 import de.lifemytouch.ansi.admin.location.repository.LocationRepository;
 import de.lifemytouch.ansi.admin.location.service.LocationService;
 import de.lifemytouch.ansi.admin.misc.freeze.service.FreezeService;
+import de.lifemytouch.ansi.admin.misc.uuid.service.UUIDService;
+import de.lifemytouch.ansi.admin.permission.repository.IPermissionRepository;
+import de.lifemytouch.ansi.admin.permission.service.PermissionService;
+import de.lifemytouch.ansi.admin.permissions.repository.PermissionRepository;
 import de.lifemytouch.ansi.admin.system.reload.service.AnsiReloadService;
 import de.lifemytouch.ansi.coin.repository.CoinRepository;
 import de.lifemytouch.ansi.coin.repository.ICoinRepository;
@@ -25,6 +28,7 @@ public class ServerContext {
 
     private final ICoinRepository coinRepository;
     private final ILocationRepository locationRepository;
+    private final IPermissionRepository permissionRepository;
 
     private final CoinService coinService;
     private final DatabaseService databaseService;
@@ -36,6 +40,8 @@ public class ServerContext {
     private final SystemService systemService;
     private final GamemodeService gamemodeService;
     private final AnsiReloadService ansiReloadService;
+    private final UUIDService uuidService;
+    private final PermissionService permissionService;
 
     public ServerContext(JavaPlugin javaPlugin) {
         this.javaPlugin = javaPlugin;
@@ -45,6 +51,7 @@ public class ServerContext {
 
         this.coinRepository = new CoinRepository(javaPlugin, databaseService);
         this.locationRepository = new LocationRepository(javaPlugin);
+        this.permissionRepository = new PermissionRepository(javaPlugin, databaseService);
 
         this.flyService = new FlyService();
         this.buildService = new BuildService();
@@ -55,6 +62,12 @@ public class ServerContext {
         this.systemService = new SystemService(javaPlugin);
         this.gamemodeService = new GamemodeService();
         this.ansiReloadService = new AnsiReloadService(javaPlugin);
+        this.uuidService = new UUIDService();
+        this.permissionService = new PermissionService(permissionRepository);
+    }
+
+    public UUIDService getUuidService() {
+        return uuidService;
     }
 
     public JavaPlugin getJavaPlugin() {
@@ -69,47 +82,29 @@ public class ServerContext {
         return buildService;
     }
 
-    public CoinService getCoinService() {
-        return coinService;
-    }
+    public CoinService getCoinService() { return coinService; }
 
-    public TeleportService getTeleportService() {
-        return teleportService;
-    }
+    public TeleportService getTeleportService() { return teleportService; }
 
-    public ICoinRepository getCoinRepository() {
-        return coinRepository;
-    }
+    public ICoinRepository getCoinRepository() { return coinRepository; }
 
-    public DatabaseConfig getDatabaseConfig() {
-        return databaseConfig;
-    }
+    public DatabaseConfig getDatabaseConfig() { return databaseConfig; }
 
-    public DatabaseService getDatabaseManager() {
-        return databaseService;
-    }
+    public DatabaseService getDatabaseManager() { return databaseService; }
 
-    public DatabaseService getDatabaseService() {
-        return databaseService;
-    }
+    public DatabaseService getDatabaseService() { return databaseService; }
 
-    public LocationService getLocationService() {
-        return locationService;
-    }
+    public LocationService getLocationService() { return locationService; }
 
-    public FreezeService getFreezeService() {
-        return freezeService;
-    }
+    public FreezeService getFreezeService() { return freezeService; }
 
-    public SystemService getSystemService() {
-        return systemService;
-    }
+    public SystemService getSystemService() { return systemService; }
 
-    public GamemodeService getGamemodeService() {
-        return gamemodeService;
-    }
+    public GamemodeService getGamemodeService() { return gamemodeService; }
 
     public ILocationRepository getLocationRepository() { return locationRepository; }
 
     public AnsiReloadService getAnsiReloadService() { return ansiReloadService; }
+
+    public PermissionService getPermissionService() { return permissionService; }
 }

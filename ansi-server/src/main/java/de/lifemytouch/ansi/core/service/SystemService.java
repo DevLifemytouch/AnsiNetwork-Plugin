@@ -1,6 +1,5 @@
 package de.lifemytouch.ansi.core.service;
 
-import de.lifemytouch.ansi.core.util.Log;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.java.JavaPlugin;
 

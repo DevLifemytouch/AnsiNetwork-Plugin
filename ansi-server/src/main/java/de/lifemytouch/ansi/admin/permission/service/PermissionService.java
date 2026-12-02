@@ -4,92 +4,106 @@ import de.lifemytouch.ansi.admin.permission.repository.IPermissionRepository;
 import de.lifemytouch.ansi.core.text.Messages;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.function.BiConsumer;
 
 public class PermissionService {
 
     private final IPermissionRepository permissionRepository;
+    private final JavaPlugin javaPlugin;
 
-    private final Map<UUID, String> rankCache = new ConcurrentHashMap<>();
-    private final Map<String, List<String>> permissionCache = new ConcurrentHashMap<>();
-
-    public PermissionService(IPermissionRepository permissionRepository) {
+    public PermissionService(IPermissionRepository permissionRepository, JavaPlugin javaPlugin) {
         this.permissionRepository = permissionRepository;
+        this.javaPlugin = javaPlugin;
     }
 
-    public void setPlayerRank(Player player, String rank) {
-        permissionRepository.setPlayerRank(player.getUniqueId(), rank);
-        rankCache.put(player.getUniqueId(), rank);
+    public CompletableFuture<Void> setPlayerRank(UUID uuid, String rank) {
+        return permissionRepository.setPlayerRank(uuid, rank);
     }
 
-    public String getPlayerRank(Player player) {
-        return rankCache.computeIfAbsent(player.getUniqueId(), permissionRepository::getPlayerRank);
+    public CompletableFuture<String> getPlayerRank(UUID uuid) {
+        return permissionRepository.getPlayerRank(uuid);
     }
 
-    public boolean hasPermission(Player player, String permission) {
-        String rank = getPlayerRank(player);
-        List<String> rankPermissions = permissionCache.computeIfAbsent(rank, permissionRepository::getRankPermissions);
+    public CompletableFuture<Boolean> hasPermission(UUID uuid, String permission, boolean operator) {
+        if (operator) return CompletableFuture.completedFuture(true);
 
-        if (rank.equalsIgnoreCase("DEVELOPER")) return true;
-
-        return rankPermissions.contains(permission);
+        return getPlayerRank(uuid).thenCompose(rank -> {
+            if (rank.equalsIgnoreCase("DEVELOPER")) return CompletableFuture.completedFuture(true);
+            return permissionRepository.getRankPermissions(rank).thenApply(permissions -> permissions.contains(permission));
+        });
     }
 
-    public void createRank(String rankName) {
-        permissionRepository.createRank(rankName);
-        permissionCache.remove(rankName);
+    public CompletableFuture<Void> createRank(String rankName) {
+        return permissionRepository.createRank(rankName);
     }
 
-    public void addPermissionToRank(String rankName, String permission) {
-        permissionRepository.addPermissionToRank(rankName, permission);
-        permissionCache.remove(rankName);
+    public CompletableFuture<Void> deleteRank(String rankName) {
+        return permissionRepository.deleteRank(rankName);
     }
 
-    public void removePermissionFromRank(String rankName, String permission) {
-        permissionRepository.removePermissionFromRank(rankName, permission);
-        permissionCache.remove(rankName);
+    public CompletableFuture<Void> addPermissionToRank(String rankName, String permission) {
+        return permissionRepository.addPermissionToRank(rankName, permission);
     }
 
-    public List<String> getAllRanks() {
+    public CompletableFuture<Void> removePermissionFromRank(String rankName, String permission) {
+        return permissionRepository.removePermissionFromRank(rankName, permission);
+    }
+
+    public CompletableFuture<List<String>> getAllRanks() {
         return permissionRepository.getAllRanks();
     }
 
-    public void clearCache(Player player) {
-        rankCache.remove(player.getUniqueId());
+    public void runOnMainThread(Runnable task) {
+        if (!javaPlugin.isEnabled()) return;
+        if (Bukkit.isPrimaryThread()) task.run();
+        else Bukkit.getScheduler().runTask(javaPlugin, task);
     }
 
-    public void clearAllCaches() {
-        rankCache.clear();
-        permissionCache.clear();
+    public <T> void handleCompletion(CompletableFuture<T> future, BiConsumer<T, Throwable> callback) {
+        future.whenComplete((result, error) -> runOnMainThread(() -> callback.accept(result, unwrap(error))));
+    }
+
+    private Throwable unwrap(Throwable error) {
+        while (error instanceof CompletionException && error.getCause() != null) {
+            error = error.getCause();
+        }
+        return error;
     }
 
     public boolean handleCommand(Player player, String[] args) {
+        if (args.length == 0) return sendHelp(player);
 
         String subCommand = args[0].toLowerCase();
 
         switch (subCommand) {
             case "setrank" -> {
-                return handleSetRank(player, args);
+                handleSetRank(player, args);
             }
 
             case "create" -> {
-                return handleCreateRank(player, args);
+                handleCreateRank(player, args);
             }
 
             case "info" -> {
-                return handleInfo(player, args);
+                handleInfo(player, args);
             }
 
             case "addperm" -> {
-                return handleAddPerm(player, args);
+                handleAddPerm(player, args);
+            }
+
+            default -> {
+                sendHelp(player);
             }
         }
 
-        return sendHelp(player);
+        return true;
     }
 
     public boolean sendHelp(Player player) {
@@ -109,65 +123,82 @@ public class PermissionService {
         return true;
     }
 
-    private boolean handleSetRank(Player player, String[] args) {
-
-        if (args.length < 3) return sendHelp(player);
+    private void handleSetRank(Player player, String[] args) {
+        if (args.length != 3) {
+            sendHelp(player);
+            return;
+        }
 
         Player target = Bukkit.getPlayer(args[1]);
 
         if (target == null) {
             player.sendMessage(Messages.getPLAYER_NOT_ONLINE());
-            return true;
+            return;
         }
 
         String rank = args[2];
-
-        setPlayerRank(target, rank);
-        player.sendMessage(Messages.getPREFIX() + "§7Rang von §6" + target.getName() +
-                "§7 auf §6" + rank.toUpperCase() + "§7 gesetzt.");
-
-        return true;
+        UUID targetUuid = target.getUniqueId();
+        String targetName = target.getName();
+        handleCompletion(setPlayerRank(targetUuid, rank), (ignored, error) -> {
+            if (error != null) {
+                sendDatabaseError(player);
+            } else {
+                player.sendMessage(Messages.getPREFIX() + "§7Rang von §6" + targetName +
+                        "§7 auf §6" + rank.toUpperCase() + "§7 gesetzt.");
+            }
+        });
     }
 
-    private boolean handleCreateRank(Player player, String[] args) {
-
-        if (args.length < 2) return sendHelp(player);
+    private void handleCreateRank(Player player, String[] args) {
+        if (args.length != 2) {
+            sendHelp(player);
+            return;
+        }
 
         String rankName = args[1];
-        createRank(rankName);
-        player.sendMessage(Messages.getPREFIX() + "§aRang §6" + rankName + "§a erstellt.");
-
-        return true;
+        handleCompletion(createRank(rankName), (ignored, error) -> {
+            if (error != null) sendDatabaseError(player);
+            else player.sendMessage(Messages.getPREFIX() + "§aRang §6" + rankName + "§a erstellt.");
+        });
     }
 
-    private boolean handleInfo(Player player, String[] args) {
-
-        if (args.length < 2) return sendHelp(player);
+    private void handleInfo(Player player, String[] args) {
+        if (args.length != 2) {
+            sendHelp(player);
+            return;
+        }
 
         Player target = Bukkit.getPlayer(args[1]);
 
         if (target == null) {
             player.sendMessage(Messages.getPLAYER_NOT_ONLINE());
-            return true;
+            return;
         }
 
-        String targetRank = getPlayerRank(target);
-
-        player.sendMessage(Messages.getPREFIX() + "§6" + target.getName() + "§7 hat den Rang §6" + targetRank + "§7.");
-
-        return true;
+        UUID targetUuid = target.getUniqueId();
+        String targetName = target.getName();
+        handleCompletion(getPlayerRank(targetUuid), (targetRank, error) -> {
+            if (error != null) sendDatabaseError(player);
+            else player.sendMessage(Messages.getPREFIX() + "§6" + targetName + "§7 hat den Rang §6" + targetRank + "§7.");
+        });
     }
 
-    private boolean handleAddPerm(Player player, String[] args) {
-
-        if (args.length < 3) return sendHelp(player);
+    private void handleAddPerm(Player player, String[] args) {
+        if (args.length != 3) {
+            sendHelp(player);
+            return;
+        }
 
         String rank = args[1];
         String permission = args[2];
+        handleCompletion(addPermissionToRank(rank, permission), (ignored, error) -> {
+            if (error != null) sendDatabaseError(player);
+            else player.sendMessage(Messages.getPREFIX() + "§aPermission wurde dem Rang §6" + rank + "§a hinzugefügt.");
+        });
+    }
 
-        addPermissionToRank(rank, permission);
-
-        return true;
+    private void sendDatabaseError(Player player) {
+        player.sendMessage(Messages.getPREFIX() + "§cDatenbankfehler. Bitte versuche es später erneut.");
     }
 
 }

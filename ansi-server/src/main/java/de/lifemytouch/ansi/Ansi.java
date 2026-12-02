@@ -9,10 +9,13 @@ public final class Ansi extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        Log.info("[Ansi-Network] \"ansi-server\" wurde aktiviert!");
-
         serverInitializer = new ServerInitializer(this);
-        serverInitializer.initialize();
+        try {
+            serverInitializer.initialize();
+        } catch (RuntimeException exception) {
+            getLogger().severe("ansi-server konnte nicht gestartet werden: " + exception.getMessage());
+            getServer().getPluginManager().disablePlugin(this);
+        }
     }
 
     @Override

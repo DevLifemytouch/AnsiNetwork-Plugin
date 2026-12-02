@@ -1,5 +1,6 @@
 package de.lifemytouch.ansi.coin.command;
 
+import de.lifemytouch.ansi.admin.permission.service.PermissionService;
 import de.lifemytouch.ansi.coin.service.CoinService;
 import de.lifemytouch.ansi.core.text.Messages;
 import org.bukkit.Bukkit;
@@ -11,13 +12,17 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 
 public class CoinsCommand implements CommandExecutor {
 
     private final CoinService coinService;
+    private final PermissionService permissionService;
 
-    public CoinsCommand(CoinService coinService) {
+    public CoinsCommand(CoinService coinService, PermissionService permissionService) {
         this.coinService = coinService;
+        this.permissionService = permissionService;
     }
 
     @Override
@@ -50,9 +55,8 @@ public class CoinsCommand implements CommandExecutor {
     }
 
     private void handleOwnBalance(Player player) {
-        long coins = coinService.getCoins(player.getUniqueId());
-
-        player.sendMessage(Messages.getPREFIX() + "§7Du hast §e" + coins + " Coins§7.");
+        complete(player, coinService.getCoins(player.getUniqueId()), coins ->
+                player.sendMessage(Messages.getPREFIX() + "§7Du hast §e" + coins + " Coins§7."));
     }
 
     private void handleOtherBalance(Player player, String[] args) {
@@ -62,36 +66,21 @@ public class CoinsCommand implements CommandExecutor {
             return;
         }
 
-        UUID targetUUID = coinService.findUuidByName(args[1]);
-
-        if (targetUUID == null) {
-            player.sendMessage(
-                    Messages.getPREFIX()
-                            + "§cDieser Spieler wurde nicht gefunden."
-            );
-            return;
-        }
-
-        if (coinService.isHidden(targetUUID)) {
-            player.sendMessage(
-                    Messages.getPREFIX()
-                            + "§6"
-                            + args[1]
-                            + "§7 hat seine Coins versteckt."
-            );
-            return;
-        }
-
-        long coins = coinService.getCoins(targetUUID);
-
-        player.sendMessage(
-                Messages.getPREFIX()
-                        + "§6"
-                        + args[1]
-                        + "§7 hat §e"
-                        + coins
-                        + " Coins§7."
-        );
+        CompletableFuture<PlayerBalance> balance = coinService.findUuidByName(args[1])
+                .thenCompose(uuid -> {
+                    if (uuid == null) return CompletableFuture.completedFuture(null);
+                    return coinService.isHidden(uuid)
+                            .thenCombine(coinService.getCoins(uuid), (hidden, coins) -> new PlayerBalance(hidden, coins));
+                });
+        complete(player, balance, result -> {
+            if (result == null) {
+                player.sendMessage(Messages.getPREFIX() + "§cDieser Spieler wurde nicht gefunden.");
+            } else if (result.hidden()) {
+                player.sendMessage(Messages.getPREFIX() + "§6" + args[1] + "§7 hat seine Coins versteckt.");
+            } else {
+                player.sendMessage(Messages.getPREFIX() + "§6" + args[1] + "§7 hat §e" + result.coins() + " Coins§7.");
+            }
+        });
     }
 
     private void handleHide(Player player, String[] args) {
@@ -101,29 +90,42 @@ public class CoinsCommand implements CommandExecutor {
             return;
         }
 
-        boolean hidden = coinService.isHidden(player.getUniqueId());
-
-        coinService.setHidden(player.getUniqueId(), !hidden);
-
-        if(hidden) {
-            player.sendMessage(Messages.getPREFIX() + "§aDeine Coins sind jetzt wieder sichtbar.");
-        } else {
-            player.sendMessage(Messages.getPREFIX() + "§cDeine Coins sind jetzt versteckt.");
-        }
+        CompletableFuture<Boolean> hidden = coinService.isHidden(player.getUniqueId())
+                .thenCompose(current -> coinService.setHidden(player.getUniqueId(), !current)
+                        .thenApply(updated -> updated ? !current : null));
+        complete(player, hidden, nowHidden -> {
+            if (nowHidden == null) {
+                player.sendMessage(Messages.getPREFIX() + "§cDein Coin-Status konnte nicht geändert werden.");
+            } else if (nowHidden) {
+                player.sendMessage(Messages.getPREFIX() + "§cDeine Coins sind jetzt versteckt.");
+            } else {
+                player.sendMessage(Messages.getPREFIX() + "§aDeine Coins sind jetzt wieder sichtbar.");
+            }
+        });
     }
 
     private void handleModify(Player player, String[] args) {
-
-        if(!player.hasPermission("ansi.commands.coins.modify")) {
-            player.sendMessage(Messages.getNO_PERMS());
-            return;
-        }
-
         if(args.length != 3) {
             sendModifyHelp(player);
             return;
         }
 
+        permissionService.handleCompletion(
+                permissionService.hasPermission(player.getUniqueId(), "ansi.commands.coins.modify", player.isOp()),
+                (allowed, error) -> {
+                    if (!player.isOnline()) return;
+                    if (error != null) {
+                        sendDatabaseError(player);
+                    } else if (!allowed) {
+                        player.sendMessage(Messages.getNO_PERMS());
+                    } else {
+                        modifyCoins(player, args);
+                    }
+                }
+        );
+    }
+
+    private void modifyCoins(Player player, String[] args) {
         OfflinePlayer target = Bukkit.getOfflinePlayer(args[1]);
 
         if(!target.hasPlayedBefore() && !target.isOnline()) {
@@ -145,32 +147,47 @@ public class CoinsCommand implements CommandExecutor {
             return;
         }
 
-        switch (args[0].toLowerCase()) {
-            case "set" -> {
-                coinService.setCoins(target.getUniqueId(), amount);
+        UUID targetUuid = target.getUniqueId();
+        String targetName = target.getName() == null ? args[1] : target.getName();
+        CompletableFuture<Boolean> operation = switch (args[0].toLowerCase()) {
+            case "set" -> coinService.setCoins(targetUuid, amount);
+            case "add" -> coinService.addCoins(targetUuid, amount);
+            case "remove" -> coinService.removeCoins(targetUuid, amount);
+            default -> CompletableFuture.completedFuture(false);
+        };
 
-                player.sendMessage(Messages.getPREFIX() + "§7Die Coins von §6" +
-                        target.getName() + "§7 wurden auf §e" + amount + " Coins §7gesetzt.");
+        complete(player, operation, updated -> {
+            if (!updated) {
+                player.sendMessage(Messages.getPREFIX() + "§cDie Coins konnten nicht geändert werden (Spieler unbekannt oder Guthaben zu niedrig).");
+                return;
             }
+            complete(player, coinService.getCoins(targetUuid), balance -> {
+                switch (args[0].toLowerCase()) {
+                    case "set" -> player.sendMessage(Messages.getPREFIX() + "§7Die Coins von §6" +
+                            targetName + "§7 wurden auf §e" + amount + " Coins §7gesetzt.");
+                    case "add" -> player.sendMessage(Messages.getPREFIX() + "§7Du hast §6" +
+                            targetName + "§e " + amount + " Coins §7gegeben.");
+                    case "remove" -> player.sendMessage(Messages.getPREFIX() + "§7Du hast §6" +
+                            targetName + "§e " + amount + " Coins §7entfernt.");
+                }
+                player.sendMessage(Messages.getPREFIX() + "§6" + targetName + "§7 hat nun §e" + balance + " Coins§7.");
+            });
+        });
+    }
 
-            case "add" -> {
-                coinService.addCoins(target.getUniqueId(), amount);
+    private <T> void complete(Player player, CompletableFuture<T> future, Consumer<T> callback) {
+        permissionService.handleCompletion(future, (value, error) -> {
+            if (!player.isOnline()) return;
+            if (error != null) sendDatabaseError(player);
+            else callback.accept(value);
+        });
+    }
 
-                player.sendMessage(Messages.getPREFIX() + "§7Du hast §6" +
-                        target.getName() + "§e " + amount + " Coins §7gegeben.");
-                player.sendMessage(Messages.getPREFIX() + "§6" +
-                        target.getName() + "§7 hat nun §e" + coinService.getCoins(target.getUniqueId()) + " Coins§7.");
-            }
+    private void sendDatabaseError(Player player) {
+        player.sendMessage(Messages.getPREFIX() + "§cDatenbankfehler. Bitte versuche es später erneut.");
+    }
 
-            case "remove" -> {
-                coinService.removeCoins(target.getUniqueId(), amount);
-
-                player.sendMessage(Messages.getPREFIX() + "§7Du hast §6" +
-                        target.getName() + "§e " + amount + " Coins §7entfernt.");
-                player.sendMessage(Messages.getPREFIX() + "§6" +
-                        target.getName() + "§7 hat nun §e" + coinService.getCoins(target.getUniqueId()) + " Coins§7.");
-            }
-        }
+    private record PlayerBalance(boolean hidden, long coins) {
     }
 
     private void sendModifyHelp(Player player) {

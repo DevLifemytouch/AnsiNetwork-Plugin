@@ -9,6 +9,8 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.NonNull;
 
+import java.util.UUID;
+
 public abstract class BaseCommand implements CommandExecutor {
 
     protected PermissionService permissionService;
@@ -27,12 +29,22 @@ public abstract class BaseCommand implements CommandExecutor {
                              @NotNull String label, String @NonNull [] args) {
         if (!(sender instanceof Player player)) return true;
 
-        if (!permissionService.hasPermission(player, getPermission()) && !player.isOp()) {
-            player.sendMessage(Messages.getNO_PERMS());
-            return true;
-        }
-
-        return onCommand(player, args);
+        UUID playerUuid = player.getUniqueId();
+        boolean operator = player.isOp();
+        permissionService.handleCompletion(
+                permissionService.hasPermission(playerUuid, getPermission(), operator),
+                (allowed, error) -> {
+                    if (!player.isOnline()) return;
+                    if (error != null) {
+                        player.sendMessage(Messages.getPREFIX() + "§cBerechtigungen konnten nicht überprüft werden.");
+                    } else if (!allowed) {
+                        player.sendMessage(Messages.getNO_PERMS());
+                    } else {
+                        onCommand(player, args);
+                    }
+                }
+        );
+        return true;
     }
 }
 

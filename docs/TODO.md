@@ -66,38 +66,46 @@ _Alle wichtigen TODO's_
 ## ansi-common/
 
 > ### P0 - <span style="color: #F87171">kritisch:</span> 
-> - [ ] **BUG:**
+> - Keine offenen P0-Aufgaben.
 > ### P1 - <span style="color: #FB923C">hoch:</span> 
-> - [ ] **FEAT:**
+> - Keine offenen P1-Aufgaben.
 > ### P2 - <span style="color: #FBBF24">mittel:</span> 
-> - [ ] **ENG:**
+> - [ ] **[P2] ENG:** `ansi-common` frei von Plattform-APIs halten --- Project Owner
+>   - **Abnahmekriterien:** Keine Imports aus Bukkit, Paper oder Velocity; alle enthaltenen Modelle/Hilfen sind von beiden Plugin-Modulen nutzbar.
 > ### P3 - <span style="color: #4ADE80">niedrig:</span> 
-> - [ ] **IDEA:**
+> - Keine offenen P3-Aufgaben.
 
 ---
 
 ## ansi-proxy/
 
 > ### P0 - <span style="color: #F87171">kritisch:</span>
-> - [ ] **BUG:**
+> - [ ] **[P0] ENG:** Velocity-Artefakt und generierte Plugin-Metadaten im Reactor-Build verifizieren --- Project Owner
+>   - **Abnahmekriterien:** `mvn clean verify` ist erfolgreich; `ansi-proxy` lädt auf einer Java-21-kompatiblen Velocity-3.4-Installation und registriert `/hub`.
 > ### P1 - <span style="color: #FB923C">hoch:</span>
-> - [ ] **FEAT:**
+> - [ ] **[P1] FEAT:** Lobby-Routing auf der Zielumgebung mit erreichbarem und nicht erreichbarem `lobby` testen --- Project Owner
+>   - **Abnahmekriterien:** `/hub` verbindet zur konfigurierten Lobby; bei fehlender oder unerreichbarer Lobby erhält der Spieler eine verständliche Meldung.
 > ### P2 - <span style="color: #FBBF24">mittel:</span>
-> - [ ] **ENG:**
+> - [ ] **[P2] IDEA:** Umfang von `/pay` zwischen verschiedenen Paper-Servern festlegen --- Project Owner
+>   - **Context:** Aktuell sucht `/pay` nur Spieler auf demselben Paper-Server; es gibt absichtlich keinen Eventbus oder Proxy-zu-Paper-Messaging-Kanal.
+>   - **Abnahmekriterien:** Netzwerkweite Überweisungen bleiben bis zu einer expliziten Kommunikationsentscheidung deaktiviert oder erhalten ein dokumentiertes Routing-Konzept.
 > ### P3 - <span style="color: #4ADE80">niedrig:</span>
-> - [ ] **IDEA:**
+> - Keine offenen P3-Aufgaben.
 
 ---
 
 ## ansi-server/
 
 > ### P0 - <span style="color: #F87171">kritisch:</span>
-> - [ ] **BUG:**
+> - [ ] **[P0] ENG:** Vollständigen Maven-Build und frischen Paper-Erststart validieren --- Project Owner
+>   - **Abnahmekriterien:** `mvn clean verify` ist erfolgreich; Paper erzeugt `plugins/Ansi/database.yml`; ungültige Datenbankwerte deaktivieren das Plugin mit verständlicher Meldung ohne Passwortausgabe.
 > ### P1 - <span style="color: #FB923C">hoch:</span>
-> - [ ] **FEAT:**
+> - [ ] **[P1] ENG:** Coin-Updates, Transfers und Migrationen gegen eine echte MariaDB parallel testen --- Project Owner
+>   - **Abnahmekriterien:** Parallele Änderungen verlieren keinen Wert; ungültige Transfers erzeugen keinen negativen Kontostand; mehrfach verarbeitete Transfer-IDs belasten Konten höchstens einmal.
 > ### P2 - <span style="color: #FBBF24">mittel:</span>
-> - [ ] **ENG:**
+> - [ ] **[P2] ENG:** Betriebs- und Wiederherstellungsverfahren für Schema-Migrationen ergänzen --- Project Owner
+>   - **Abnahmekriterien:** Migrationen sind über alle Paper-Instanzen serialisiert; Backup/Restore und Upgrade-Schritte sind dokumentiert.
 > ### P3 - <span style="color: #4ADE80">niedrig:</span>
-> - [ ] **IDEA:**
+> - Keine offenen P3-Aufgaben.
 
 ---

@@ -9,7 +9,7 @@ import de.lifemytouch.ansi.admin.misc.freeze.service.FreezeService;
 import de.lifemytouch.ansi.admin.misc.uuid.service.UUIDService;
 import de.lifemytouch.ansi.admin.permission.repository.IPermissionRepository;
 import de.lifemytouch.ansi.admin.permission.service.PermissionService;
-import de.lifemytouch.ansi.admin.permissions.repository.PermissionRepository;
+import de.lifemytouch.ansi.admin.permission.repository.PermissionRepository;
 import de.lifemytouch.ansi.admin.system.reload.service.AnsiReloadService;
 import de.lifemytouch.ansi.coin.repository.CoinRepository;
 import de.lifemytouch.ansi.coin.repository.ICoinRepository;
@@ -49,21 +49,26 @@ public class ServerContext {
         this.databaseConfig = new DatabaseConfig(javaPlugin);
         this.databaseService = new DatabaseService(javaPlugin, databaseConfig);
 
-        this.coinRepository = new CoinRepository(javaPlugin, databaseService);
-        this.locationRepository = new LocationRepository(javaPlugin);
-        this.permissionRepository = new PermissionRepository(javaPlugin, databaseService);
+        try {
+            this.coinRepository = new CoinRepository(databaseService);
+            this.locationRepository = new LocationRepository(javaPlugin);
+            this.permissionRepository = new PermissionRepository(databaseService);
 
-        this.flyService = new FlyService();
-        this.buildService = new BuildService();
-        this.coinService = new CoinService(coinRepository);
-        this.teleportService = new TeleportService();
-        this.locationService = new LocationService(locationRepository);
-        this.freezeService = new FreezeService();
-        this.systemService = new SystemService(javaPlugin);
-        this.gamemodeService = new GamemodeService();
-        this.ansiReloadService = new AnsiReloadService(javaPlugin);
-        this.uuidService = new UUIDService();
-        this.permissionService = new PermissionService(permissionRepository);
+            this.flyService = new FlyService();
+            this.buildService = new BuildService();
+            this.coinService = new CoinService(coinRepository, javaPlugin);
+            this.teleportService = new TeleportService();
+            this.locationService = new LocationService(locationRepository);
+            this.freezeService = new FreezeService();
+            this.systemService = new SystemService(javaPlugin);
+            this.gamemodeService = new GamemodeService();
+            this.ansiReloadService = new AnsiReloadService(javaPlugin);
+            this.uuidService = new UUIDService();
+            this.permissionService = new PermissionService(permissionRepository, javaPlugin);
+        } catch (RuntimeException | Error exception) {
+            databaseService.close();
+            throw exception;
+        }
     }
 
     public UUIDService getUuidService() {
